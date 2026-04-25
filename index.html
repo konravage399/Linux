@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Kubernetes YAML Playground ☸️</title>
+  <script src="https://cdn.jsdelivr.net/npm/js-yaml@4/dist/js-yaml.min.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      display: flex;
+      height: 100vh;
+      background: #0f172a;
+      color: white;
+    }
+
+    textarea {
+      width: 50%;
+      padding: 20px;
+      border: none;
+      outline: none;
+      background: #020617;
+      color: #22c55e;
+      font-family: monospace;
+    }
+
+    .right {
+      width: 50%;
+      padding: 20px;
+      overflow: auto;
+    }
+
+    button {
+      margin: 10px 0;
+      padding: 10px;
+      background: #22c55e;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .cluster {
+      border: 2px dashed #334155;
+      padding: 15px;
+      border-radius: 10px;
+    }
+
+    .box {
+      background: #1e293b;
+      padding: 10px;
+      margin: 10px 0;
+      border-radius: 8px;
+    }
+
+    .pod { border-left: 5px solid #38bdf8; }
+    .service { border-left: 5px solid #f59e0b; }
+
+    .arrow {
+      text-align: center;
+      font-size: 20px;
+    }
+  </style>
+</head>
+
+<body>
+
+<textarea id="yamlInput">
+apiVersion: v1
+kind: Pod
+metadata:
+  name: my-app
+spec:
+  containers:
+    - name: nginx
+      image: nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: my-service
+spec:
+  type: ClusterIP
+</textarea>
+
+<div class="right">
+  <h2>☸️ Kubernetes Visualizer</h2>
+  <button onclick="visualize()">Visualize</button>
+
+  <div class="cluster">
+    <h3>Cluster View</h3>
+    <div id="output"></div>
+  </div>
+</div>
+
+<script>
+function visualize() {
+  const input = document.getElementById("yamlInput").value;
+  const output = document.getElementById("output");
+  output.innerHTML = "";
+
+  try {
+    const docs = jsyaml.loadAll(input);
+
+    let pods = [];
+    let services = [];
+
+    docs.forEach(doc => {
+      if (!doc || !doc.kind) return;
+
+      if (doc.kind === "Pod") {
+        pods.push(doc);
+      }
+
+      if (doc.kind === "Service") {
+        services.push(doc);
+      }
+    });
+
+    // Render Services first
+    services.forEach(svc => {
+      let div = document.createElement("div");
+      div.className = "box service";
+      div.innerHTML = `
+        🟨 <b>Service:</b> ${svc.metadata?.name}<br>
+        🌐 Type: ${svc.spec?.type || "ClusterIP"}
+      `;
+      output.appendChild(div);
+
+      let arrow = document.createElement("div");
+      arrow.className = "arrow";
+      arrow.innerHTML = "⬇️";
+      output.appendChild(arrow);
+    });
+
+    // Render Pods
+    pods.forEach(pod => {
+      let div = document.createElement("div");
+      div.className = "box pod";
+      div.innerHTML = `
+        🟦 <b>Pod:</b> ${pod.metadata?.name}<br>
+        📦 Image: ${pod.spec?.containers?.[0]?.image}
+      `;
+      output.appendChild(div);
+    });
+
+  } catch (e) {
+    output.innerHTML = `<p style="color:red;">❌ YAML Error: ${e.message}</p>`;
+  }
+}
+
+// 🔥 Auto-run on page load
+window.onload = visualize;
+</script>
+
+</body>
+</html>
